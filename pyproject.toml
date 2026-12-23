@@ -1,0 +1,57 @@
+[project]
+name = "palmmind-rag"
+version = "1.0.0"
+description = "Conversational RAG with LLM-powered interview booking (FastAPI, Qdrant, PostgreSQL, Redis, Gemini)"
+readme = "README.md"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = [".venv", "alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "N", "SIM", "ASYNC", "RUF", "C4", "PT"]
+ignore = [
+  "B008",    # FastAPI's Depends()/File() in defaults is idiomatic
+  "RUF001",  # ambiguous unicode in strings (sample data)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["PT018"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+known-third-party = ["alembic"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+plugins = ["pydantic.mypy"]
+exclude = ["alembic/versions/", ".venv/"]
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = ["sentence_transformers.*", "fakeredis.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# PyMuPDF's bundled type hints are incomplete; treat it as untyped.
+module = ["pymupdf", "pymupdf.*"]
+follow_imports = "skip"
+follow_imports_for_stubs = true
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+markers = [
+  "integration: requires running PostgreSQL, Redis and Qdrant (set INTEGRATION_DATABASE_URL etc.)",
+  "model: loads the real all-MiniLM-L6-v2 embedding model (downloads ~90 MB on first run)",
+]
+filterwarnings = ["ignore::DeprecationWarning"]

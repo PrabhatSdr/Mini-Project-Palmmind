@@ -1,0 +1,157 @@
+{
+  "info": {
+    "name": "Conversational RAG with Interview Booking",
+    "description": "Requests for the two business endpoints. Run them in order: the chat requests save session_id automatically.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8000" },
+    { "key": "session_id", "value": "" },
+    { "key": "document_id", "value": "" }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "try {",
+          "  const body = pm.response.json();",
+          "  if (body.session_id) { pm.collectionVariables.set('session_id', body.session_id); }",
+          "  if (body.data && body.data.document_id) { pm.collectionVariables.set('document_id', body.data.document_id); }",
+          "} catch (e) {}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Health",
+      "request": { "method": "GET", "url": "{{base_url}}/health" }
+    },
+    {
+      "name": "1. Ingest TXT (recursive)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/documents/ingest",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "file", "type": "file", "src": "sample_documents/company_policy.txt" },
+            { "key": "chunking_strategy", "value": "recursive", "type": "text" },
+            { "key": "chunk_size", "value": "500", "type": "text" },
+            { "key": "chunk_overlap", "value": "50", "type": "text" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "2. Ingest PDF (fixed)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/documents/ingest",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "file", "type": "file", "src": "sample_documents/company_benefits.pdf" },
+            { "key": "chunking_strategy", "value": "fixed", "type": "text" },
+            { "key": "chunk_size", "value": "400", "type": "text" },
+            { "key": "chunk_overlap", "value": "40", "type": "text" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "3. Chat - new session question",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/chat",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"session_id\": null,\n  \"message\": \"What is the company's leave policy?\",\n  \"document_ids\": null\n}" }
+      }
+    },
+    {
+      "name": "4. Chat - follow-up",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/chat",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"session_id\": \"{{session_id}}\",\n  \"message\": \"Can I carry them forward?\"\n}" }
+      }
+    },
+    {
+      "name": "5. Chat - filtered by document",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/chat",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"session_id\": \"{{session_id}}\",\n  \"message\": \"What is the health insurance limit?\",\n  \"document_ids\": [\"{{document_id}}\"]\n}" }
+      }
+    },
+    {
+      "name": "6. Booking - start",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/chat",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"session_id\": \"{{session_id}}\",\n  \"message\": \"I would like to book an interview.\"\n}" }
+      }
+    },
+    {
+      "name": "7. Booking - name",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/chat",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"session_id\": \"{{session_id}}\",\n  \"message\": \"Prabhat Kumar Sardar\"\n}" }
+      }
+    },
+    {
+      "name": "8. Booking - email",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/chat",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"session_id\": \"{{session_id}}\",\n  \"message\": \"prabhat@example.com\"\n}" }
+      }
+    },
+    {
+      "name": "9. Booking - date and time",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/chat",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"session_id\": \"{{session_id}}\",\n  \"message\": \"Tomorrow at 11 AM\"\n}" }
+      }
+    },
+    {
+      "name": "10. Booking - correction",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/chat",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"session_id\": \"{{session_id}}\",\n  \"message\": \"Actually, make it 2:30 PM instead\"\n}" }
+      }
+    },
+    {
+      "name": "11. Booking - confirm",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/chat",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"session_id\": \"{{session_id}}\",\n  \"message\": \"Yes, confirm it.\"\n}" }
+      }
+    },
+    {
+      "name": "12. Error - unsupported file",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/documents/ingest",
+        "body": {
+          "mode": "formdata",
+          "formdata": [{ "key": "file", "type": "file", "src": "README.md" }]
+        }
+      }
+    }
+  ]
+}
